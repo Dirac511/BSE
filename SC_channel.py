@@ -120,10 +120,10 @@ def calcReducibleLatticeVertex(paramsd,pm,GammaM):
     print('Have built reducible Gamma!')
     return GammaRed
 
-def calcLatticeSCSus(paramsd,model,GammaRed,chi0,chi0D,chi0D2,chi0XS,chi0XS2,chi0DXY,chi0DXY2,Tval):
+def calcLatticeSCSus(wave,paramsd,model,GammaRed,chi0,chi1,chi2,Tval):
     '''
     For PARTICLE_PARTICLE_UP_DOWN channel
-    Calculate lattice d-wave susceptibility via Eq.(22-30) in PRB 64, 195130(2001)
+    Calculate total lattice susceptibility via Eq.(22-30) in PRB 64, 195130(2001)
     '''
     # Calculate from gd*G4*gd = gd*GG*gd + gd*GG*GammaRed*GG*gd
     # GammaRed = self.GammaRed.reshape(self.NwG4*self.Nc,self.NwG4*self.Nc)
@@ -131,151 +131,129 @@ def calcLatticeSCSus(paramsd,model,GammaRed,chi0,chi0D,chi0D2,chi0XS,chi0XS2,chi
     # chi0D2 and chi0D is Eq.(27-28) in PRB 64, 195130(2001)
     
     print("==============================================================================")
-    print("Calculate lattice susceptibility with Eq.(22-30) in PRB 64,195130(2001)", '\n')
+    print("Calculate total lattice susceptibility with Eq.(22-30) in PRB 64,195130(2001)", '\n')
 
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];nOrb = paramsd['nOrb']
 
-    csumd1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    csumdxy1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    csum1xs = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    #ccsum1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    csum1spm = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
+    csum1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
 
-    csumd = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0D, GammaRed, chi0D)
+    csum = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi1, GammaRed, chi1)
+    csum[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
 
-    csumdxy = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0DXY, GammaRed, chi0DXY)
-
-    csumxs = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0XS, GammaRed, chi0XS)
-
-    #ccsum = np.einsum('k,wkabwkef,wkefmngh,mnghmncd,n -> abcd', gkd, chi0, GammaRed, chi0, gkd)
-
-    csumspm = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0, GammaRed, chi0)
-
-    csumd[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-    csumdxy[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-    csumxs[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-    #ccsum[:, :, :, :] /= (self.Nc * paramsd['invT']) ** 2
-    csumspm[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-
-    chi0D2sim = np.zeros((NwG4, Nc, nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    chi0DXY2sim = np.zeros((NwG4, Nc, nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    chi0XS2sim = np.zeros((NwG4, Nc, nOrb, nOrb, nOrb, nOrb), dtype='complex')
     chi0sim = np.zeros((NwG4, Nc, nOrb, nOrb, nOrb, nOrb), dtype='complex')
     for iw in range(NwG4):
         for iK in range(Nc):
-            chi0D2sim[iw, iK, :, :, :, :] = chi0D2[iw, iK, :, :, iw, iK, :, :]
-            chi0DXY2sim[iw, iK, :, :, :, :] = chi0DXY2[iw, iK, :, :, iw, iK, :, :]
-            chi0XS2sim[iw, iK, :, :, :, :] = chi0XS2[iw, iK, :, :, iw, iK, :, :]
-            chi0sim[iw, iK, :, :, :, :] = chi0[iw, iK, :, :, iw, iK, :, :]
+                chi0sim[iw, iK, :, :, :, :] = chi2[iw, iK, :, :, iw, iK, :, :]
     for l1 in range(nOrb):
         for l2 in range(nOrb):
             for l3 in range(nOrb):
                 for l4 in range(nOrb):
-                    csumd1[l1, l2, l3, l4] = sum(chi0D2sim[:, :, l1, l2, l3, l4]) / (Nc * paramsd['invT'])
-                    csumdxy1[l1, l2, l3, l4] = sum(chi0DXY2sim[:, :, l1, l2, l3, l4]) / (Nc * paramsd['invT'])
-                    csum1xs[l1, l2, l3, l4] = sum(chi0XS2sim[:, :, l1, l2, l3, l4]) / (Nc * paramsd['invT'])
-                    #ccsum1[l1, l2, l3, l4] = sum(np.dot(chi0sim[:, :, l1, l2, l3, l4], gkd ** 2)) / (self.Nc * self.invT)
-                    csum1spm[l1, l2, l3, l4] = sum(chi0sim[:, :, l1, l2, l3, l4]) / (Nc * paramsd['invT'])
+                    csum1[l1, l2, l3, l4] = sum(chi0sim[:, :, l1, l2, l3, l4]) / (Nc * paramsd['invT'])
 
-    csumd[:, :, :, :] += csumd1[:, :, :, :]
-    csumdxy[:, :, :, :] += csumdxy1[:, :, :, :]
-    csumxs[:, :, :, :] += csum1xs[:, :, :, :]
-    #ccsum[:, :, :, :] += ccsum1[:, :, :, :]
-    csumspm[:, :, :, :] += csum1spm[:, :, :, :]
+    csum[:, :, :, :] += csum1[:, :, :, :]
 
-    Pd = 0;Pdxy = 0
-    for l1 in range(nOrb):
-        for l2 in range(nOrb):
-            Pd += csumd[l1, l1, l2, l2] / 4.
-            Pdxy += csumdxy[l1, l1, l2, l2]
-            print(l1,l2,':',csumd[l1, l1, l2, l2] / 4.)
-
-    if model == 'bilayer':
-        Pspm = 0.25 * (csumspm[0, 0, 0, 0] + csumspm[1, 1, 1, 1] + csumspm[0, 0, 1, 1] + csumspm[1, 1, 0, 0])
-        print("Total spm SC susceptibility: ", Tval, ' ', real(Pspm))
-
-    if model == 'La3Ni2O7':
-        ##for spm pair-field susceptibility with the Cluster form-factors
-        a = np.array([1 / sqrt(2), 0, 1 / sqrt(2), 0])  # Bonding   x
-        b = np.array([0, 1 / sqrt(2), 0, 1 / sqrt(2)])  # Bonding   z
-        c = np.array([1 / sqrt(2), 0, -1 / sqrt(2), 0])  # antiBonding  x
-        d = np.array([0, 1 / sqrt(2), 0, -1 / sqrt(2)])  # AntiBonding  z
-
-        basis = [a] + [b] + [c] + [d]
-        # print(basis)
-        M1, M2, M3, M4 = [], [], [], []
-        for i in range(0, len(basis)):
-            for j in range(0, len(basis)):
-                mij = np.outer(basis[i], basis[j])
-                if i == 0:
-                    M1.append(mij)
-                if i == 1:
-                    M2.append(mij)
-                if i == 2:
-                    M3.append(mij)
-                if i == 3:
-                    M4.append(mij)
-        Matrix = np.array([M1, M2, M3, M4], dtype=object)
-
-        Pspm = 0;Pspmx = 0;Pspmz = 0
-        csumspmK = np.zeros((2, 2), dtype='complex')
-        csumspmKx = np.zeros((2, 2), dtype='complex')
-        csumspmKz = np.zeros((2, 2), dtype='complex')
+    if wave == 'd':
+        Pd = 0
         for l1 in range(nOrb):
             for l2 in range(nOrb):
-                for l3 in range(nOrb):
-                    for l4 in range(nOrb):
-                        csumspmK[0, 0] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[1][1][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[0][0][l3][l4]
+                Pd += csum[l1, l1, l2, l2] / 4.
+                print('Orb1,Orb2,',l1,l2,':',real(csum[l1, l1, l2, l2]) / 4.)
+                
+        print('Total', 'd-wave pair-feild susceptibility : ', Tval, ' ', real(Pd))
 
-                        csumspmK[0, 1] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[2][2][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[3][3][l3][l4]
+    if wave == 'dxy':
+        Pdxy = 0
+        for l1 in range(nOrb):
+            for l2 in range(nOrb):
+                Pdxy += csum[l1, l1, l2, l2]
+                print('Orb1,Orb2,',l1,l2,':',real(csum[l1, l1, l2, l2]))
+                
+        print('Total', 'dxy-wave pair-feild susceptibility : ', Tval, ' ', real(Pdxy))
 
-                        csumspmK[1, 0] += csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[0][0][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[1][1][l3][l4]
+    if wave == 'spm':
+        if model == 'bilayer':
+            tmat = Operation.trans_matrix(model, paramsd)
+            basis = [tmat[i, :] for i in range(tmat.shape[0])]
+            Matrix = np.array([[np.outer(bi, bj) for bj in basis] for bi in basis], dtype=object)
 
-                        csumspmK[1, 1] += csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[3][3][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[2][2][l3][l4]
+            Pspm = 0
+            csumspmK = np.zeros((2, 2), dtype='complex')
+            for l1 in range(nOrb):
+                for l2 in range(nOrb):
+                    for l3 in range(nOrb):
+                        for l4 in range(nOrb):
+                            csumspmK[0, 0] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmK[0, 1] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[1][1][l3][l4]
+                            csumspmK[1, 0] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmK[1, 1] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4]
 
-                        csumspmKx[0, 0] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4]
-                        csumspmKx[0, 1] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4]
-                        csumspmKx[1, 0] += csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4]
-                        csumspmKx[1, 1] += csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4]
+            for i in range(2):
+                for j in range(2):
+                    Pspm += 0.25 * csumspmK[i, j] * cos(i * np.pi) * cos(j * np.pi)
 
-                        csumspmKz[0, 0] += csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4]
-                        csumspmKz[0, 1] += csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4]
-                        csumspmKz[1, 0] += csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4]
-                        csumspmKz[1, 1] += csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4]
-                        
-        for i in range(2):
-            for j in range(2):
-                Pspm += 0.25 * csumspmK[i, j] * cos(i * np.pi) * cos(j * np.pi)
-                Pspmx += 0.25 * csumspmKx[i, j] * cos(i * np.pi) * cos(j * np.pi)
-                Pspmz += 0.25 * csumspmKz[i, j] * cos(i * np.pi) * cos(j * np.pi)
-        Pspm1 = Pspm - Pspmx - Pspmz
+            print('Total ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm))
+
+        if model == 'La3Ni2O7':
+            tmat = Operation.trans_matrix(model, paramsd)
+            basis = [tmat[i, :] for i in range(tmat.shape[0])]
+            Matrix = np.array([[np.outer(bi, bj) for bj in basis] for bi in basis], dtype=object)
+
+            Pspm = 0;Pspmx = 0;Pspmz = 0
+            csumspmK = np.zeros((2, 2), dtype='complex')
+            csumspmKx = np.zeros((2, 2), dtype='complex')
+            csumspmKz = np.zeros((2, 2), dtype='complex')
+            for l1 in range(nOrb):
+                for l2 in range(nOrb):
+                    for l3 in range(nOrb):
+                        for l4 in range(nOrb):
+                            csumspmK[0, 0] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[1][1][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[0][0][l3][l4]
+
+                            csumspmK[0, 1] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[2][2][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[3][3][l3][l4]
+
+                            csumspmK[1, 0] += csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[0][0][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[1][1][l3][l4]
+
+                            csumspmK[1, 1] += csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[3][3][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[2][2][l3][l4]
+
+                            csumspmKx[0, 0] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmKx[0, 1] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4]
+                            csumspmKx[1, 0] += csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmKx[1, 1] += csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4]
+
+                            csumspmKz[0, 0] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4]
+                            csumspmKz[0, 1] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4]
+                            csumspmKz[1, 0] += csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4]
+                            csumspmKz[1, 1] += csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4]
+                            
+            for i in range(2):
+                for j in range(2):
+                    Pspm += 0.25 * csumspmK[i, j] * cos(i * np.pi) * cos(j * np.pi)
+                    Pspmx += 0.25 * csumspmKx[i, j] * cos(i * np.pi) * cos(j * np.pi)
+                    Pspmz += 0.25 * csumspmKz[i, j] * cos(i * np.pi) * cos(j * np.pi)
+            Pspm1 = Pspm - Pspmx - Pspmz
  
-    print('Total ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', Pspm)
-    print('dx2y2 ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', Pspmx)
-    print('dz2 ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', Pspmz)
-    print('inter-orb ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', Pspm1)
-    print('\n')
-    print('Total', 'd-wave pair-feild susceptibility : ', Tval, ' ', Pd)
-    print('Total', 'dxy-wave pair-feild susceptibility : ', Tval, ' ', Pdxy)
+            print('Total ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm))
+            print('dx2y2 ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspmx))
+            print('dz2 ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspmz))
+            print('inter-orb ', 'spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm1))
 
-    print('\n','Have solved SC susceptibility!')
+    print('\n','Have solved total',wave,'-wave SC susceptibility!')
 
-def calcLatticeSCSus_int(paramsd,model,GammaRed,chi0,chi0D,chi0D2,chi0XS,chi0XS2,chi0DXY,chi0DXY2,Tval):
+def calcLatticeSCSus_int(wave,paramsd,model,GammaRed,chi0,chi1,chi2,Tval):
     '''
     For PARTICLE_PARTICLE_UP_DOWN channel
-    Calculate lattice d-wave susceptibility via Eq.(22-30) in PRB 64, 195130(2001)
+    Calculate interacting lattice susceptibility via Eq.(22-30) in PRB 64, 195130(2001)
     '''
     # Calculate from gd*G4*gd = gd*GG*gd + gd*GG*GammaRed*GG*gd
     # GammaRed = self.GammaRed.reshape(self.NwG4*self.Nc,self.NwG4*self.Nc)
@@ -283,115 +261,109 @@ def calcLatticeSCSus_int(paramsd,model,GammaRed,chi0,chi0D,chi0D2,chi0XS,chi0XS2
     # chi0D2 and chi0D is Eq.(27-28) in PRB 64, 195130(2001)
 
     print("==============================================================================")
-    print("Calculate interacting part of lattice susceptibility with Eq.(22-30) in PRB 64,195130(2001)", '\n')
+    print("Calculate interacting lattice susceptibility with Eq.(22-30) in PRB 64,195130(2001)", '\n')
 
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];nOrb = paramsd['nOrb']
 
-    csumd1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    csumdxy1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    csum1xs = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    #ccsum1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-    csum1spm = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
+    csum = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi1, GammaRed, chi1)
+    csum[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
 
-    csumd = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0D, GammaRed, chi0D)
-
-    csumdxy = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0DXY, GammaRed, chi0DXY)
-
-    csumxs = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0XS, GammaRed, chi0XS)
-
-    #ccsum = np.einsum('k,wkabwkef,wkefmngh,mnghmncd,n -> abcd', gkd, chi0, GammaRed, chi0, gkd)
-
-    csumspm = np.einsum('wkabwkef,wkefmngh,mnghmncd -> abcd', chi0, GammaRed, chi0)
-
-    csumd[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-    csumdxy[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-    csumxs[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-    #ccsum[:, :, :, :] /= (self.Nc * paramsd['invT']) ** 2
-    csumspm[:, :, :, :] /= (Nc * paramsd['invT']) ** 2
-
-    Pd = 0;Pdxy = 0
-    for l1 in range(nOrb):
-        for l2 in range(nOrb):
-            Pd += csumd[l1, l1, l2, l2] / 4.
-            Pdxy += csumdxy[l1, l1, l2, l2]
-
-    if model == 'bilayer':
-        Pspm = 0.25 * (csumspm[0, 0, 0, 0] + csumspm[1, 1, 1, 1] + csumspm[0, 0, 1, 1] + csumspm[1, 1, 0, 0])
-        print("Total spm SC susceptibility: ", Tval, ' ', real(Pspm))
-
-    if model == 'La3Ni2O7':
-        ##for spm pair-field susceptibility with the Cluster form-factors
-        a = np.array([1 / sqrt(2), 0, 1 / sqrt(2), 0])  # Bonding   x
-        b = np.array([0, 1 / sqrt(2), 0, 1 / sqrt(2)])  # Bonding   z
-        c = np.array([1 / sqrt(2), 0, -1 / sqrt(2), 0])  # antiBonding  x
-        d = np.array([0, 1 / sqrt(2), 0, -1 / sqrt(2)])  # AntiBonding  z
-
-        basis = [a] + [b] + [c] + [d]
-        # print(basis)
-        M1, M2, M3, M4 = [], [], [], []
-        for i in range(0, len(basis)):
-            for j in range(0, len(basis)):
-                mij = np.outer(basis[i], basis[j])
-                if i == 0:
-                    M1.append(mij)
-                if i == 1:
-                    M2.append(mij)
-                if i == 2:
-                    M3.append(mij)
-                if i == 3:
-                    M4.append(mij)
-        Matrix = np.array([M1, M2, M3, M4], dtype=object)
-
-        Pspm = 0;Pspmx = 0;Pspmz = 0
-        csumspmK = np.zeros((2, 2), dtype='complex')
-        csumspmKx = np.zeros((2, 2), dtype='complex')
-        csumspmKz = np.zeros((2, 2), dtype='complex')
+    if wave == 'd':
+        Pd = 0
         for l1 in range(nOrb):
             for l2 in range(nOrb):
-                for l3 in range(nOrb):
-                    for l4 in range(nOrb):
-                        csumspmK[0, 0] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[1][1][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[0][0][l3][l4]
+                Pd += csum[l1, l1, l2, l2] / 4.
+                print('Orb1,Orb2,',l1,l2,':',real(csum[l1, l1, l2, l2]) / 4.)
 
-                        csumspmK[0, 1] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[2][2][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[3][3][l3][l4]
+        print('Total', 'interacting d-wave pair-feild susceptibility : ', Tval, ' ', real(Pd))
 
-                        csumspmK[1, 0] += csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[0][0][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[1][1][l3][l4]
+    if wave == 'dxy':
+        Pdxy = 0
+        for l1 in range(nOrb):
+            for l2 in range(nOrb):
+                Pdxy += csum[l1, l1, l2, l2]
+                print('Orb1,Orb2,',l1,l2,':',real(csum[l1, l1, l2, l2]))
 
-                        csumspmK[1, 1] += csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[3][3][l3][l4] + \
-                                          csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[2][2][l3][l4]
+        print('Total', 'interacting dxy-wave pair-feild susceptibility : ', Tval, ' ', real(Pdxy))
 
-                        csumspmKx[0, 0] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4]
-                        csumspmKx[0, 1] += csumspm[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4]
-                        csumspmKx[1, 0] += csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4]
-                        csumspmKx[1, 1] += csumspm[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4]
+    if wave == 'spm':
+        if model == 'bilayer':
+            tmat = Operation.trans_matrix(model, paramsd)
+            basis = [tmat[i, :] for i in range(tmat.shape[0])]
+            Matrix = np.array([[np.outer(bi, bj) for bj in basis] for bi in basis], dtype=object)
 
-                        csumspmKz[0, 0] += csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4]
-                        csumspmKz[0, 1] += csumspm[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4]
-                        csumspmKz[1, 0] += csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4]
-                        csumspmKz[1, 1] += csumspm[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4]
+            Pspm = 0
+            csumspmK = np.zeros((2, 2), dtype='complex')
+            for l1 in range(nOrb):
+                for l2 in range(nOrb):
+                    for l3 in range(nOrb):
+                        for l4 in range(nOrb):
+                            csumspmK[0, 0] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmK[0, 1] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[1][1][l3][l4]
+                            csumspmK[1, 0] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmK[1, 1] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4]
 
-        for i in range(2):
-            for j in range(2):
-                Pspm += 0.25 * csumspmK[i, j] * cos(i * np.pi) * cos(j * np.pi)
-                Pspmx += 0.25 * csumspmKx[i, j] * cos(i * np.pi) * cos(j * np.pi)
-                Pspmz += 0.25 * csumspmKz[i, j] * cos(i * np.pi) * cos(j * np.pi)
-        Pspm1 = Pspm - Pspmx - Pspmz
+            for i in range(2):
+                for j in range(2):
+                    Pspm += 0.25 * csumspmK[i, j] * cos(i * np.pi) * cos(j * np.pi)
 
-    print('Total ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm))
-    print('dx2y2 ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspmx))
-    print('dz2 ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspmz))
-    print('inter-orb ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm1))
+            print('Total ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm))
 
-    print('\n','Have solved interacting SC susceptibility!')
+        if model == 'La3Ni2O7':
+            tmat = Operation.trans_matrix(model, paramsd)
+            basis = [tmat[i, :] for i in range(tmat.shape[0])]
+            Matrix = np.array([[np.outer(bi, bj) for bj in basis] for bi in basis], dtype=object)
+
+            Pspm = 0;Pspmx = 0;Pspmz = 0
+            csumspmK = np.zeros((2, 2), dtype='complex')
+            csumspmKx = np.zeros((2, 2), dtype='complex')
+            csumspmKz = np.zeros((2, 2), dtype='complex')
+            for l1 in range(nOrb):
+                for l2 in range(nOrb):
+                    for l3 in range(nOrb):
+                        for l4 in range(nOrb):
+                            csumspmK[0, 0] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[1][1][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[0][0][l3][l4]
+
+                            csumspmK[0, 1] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[2][2][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[3][3][l3][l4]
+
+                            csumspmK[1, 0] += csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[0][0][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[1][1][l3][l4]
+
+                            csumspmK[1, 1] += csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[3][3][l3][l4] + \
+                                            csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[2][2][l3][l4]
+
+                            csumspmKx[0, 0] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmKx[0, 1] += csum[l1, l2, l3, l4] * Matrix[0][0][l1][l2] * Matrix[2][2][l3][l4]
+                            csumspmKx[1, 0] += csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[0][0][l3][l4]
+                            csumspmKx[1, 1] += csum[l1, l2, l3, l4] * Matrix[2][2][l1][l2] * Matrix[2][2][l3][l4]
+
+                            csumspmKz[0, 0] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[1][1][l3][l4]
+                            csumspmKz[0, 1] += csum[l1, l2, l3, l4] * Matrix[1][1][l1][l2] * Matrix[3][3][l3][l4]
+                            csumspmKz[1, 0] += csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[1][1][l3][l4]
+                            csumspmKz[1, 1] += csum[l1, l2, l3, l4] * Matrix[3][3][l1][l2] * Matrix[3][3][l3][l4]
+                            
+            for i in range(2):
+                for j in range(2):
+                    Pspm += 0.25 * csumspmK[i, j] * cos(i * np.pi) * cos(j * np.pi)
+                    Pspmx += 0.25 * csumspmKx[i, j] * cos(i * np.pi) * cos(j * np.pi)
+                    Pspmz += 0.25 * csumspmKz[i, j] * cos(i * np.pi) * cos(j * np.pi)
+            Pspm1 = Pspm - Pspmx - Pspmz
+
+            print('Total ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm))
+            print('dx2y2 ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspmx))
+            print('dz2 ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspmz))
+            print('inter-orb ', 'interacting spm-wave pair-feild susceptibility lattice:    ', Tval, ' ', real(Pspm1))
+
+    print('\n','Have solved interacting',wave,'-wave SC susceptibility!')
 
 

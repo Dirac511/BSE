@@ -102,7 +102,7 @@ def calcChi0Cluster(model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd)
     return chic0,chic0M 
 
 #########################################################################################
-def buildChi0Lattice(model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd,paramsm,nkfine):
+def buildChi0Lattice(wave,model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd,paramsm,nkfine):
     print("Now calculating coarsed-grained chi0, Eq.(18) in PRB 64, 195130(2001)")
 
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];NwG = paramsd['NwG'];nOrb = paramsd['nOrb'];nt = paramsd['nt']
@@ -175,12 +175,9 @@ def buildChi0Lattice(model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd
     nw = wnSet.shape[0];
     nk = Kset.shape[0];
     chi0 = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
-    chi0D = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
-    chi0D2 = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
-    chi0XS = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
-    chi0XS2 = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
-    chi0DXY = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
-    chi0DXY2 = np.zeros((nw, nk, nOrb, nOrb, nw, nk, nOrb, nOrb), dtype='complex')
+    chi1 = np.zeros_like(chi0)
+    chi2 = np.zeros_like(chi0)
+
     gkdNorm = 0.0
     # self.cG    = np.zeros((nw,nk,nOrb,nOrb),dtype='complex')
     # self.cG0   = np.zeros((nw,nk,nOrb,nOrb),dtype='complex')
@@ -191,11 +188,6 @@ def buildChi0Lattice(model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd
             c0 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
             c1 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
             c2 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-            c3 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-            c4 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-            c5 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-            c6 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
-            c7 = np.zeros((nOrb, nOrb, nOrb, nOrb), dtype='complex')
             # cG = np.zeros((nOrb,nOrb),dtype='complex')
             # cG0 = np.zeros((nOrb,nOrb),dtype='complex')
             for k in kPatch:
@@ -231,28 +223,32 @@ def buildChi0Lattice(model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd
                     G2inv = (1j * wn + mu) * np.identity(nOrb) - ekpq - sigmanegk[iwPlusiwm, iKQ, :, :]
                     G1 = linalg.inv(G1inv);G2 = -linalg.inv(G2inv)
 
+                c0k = np.zeros_like(c0)
                 for l1 in range(nOrb):
                     for l2 in range(nOrb):
                         for l3 in range(nOrb):
                             for l4 in range(nOrb):
-                                c0[l1, l2, l3, l4] = G1[l3, l1] * G2[l4, l2]
+                                c0k[l1, l2, l3, l4] = G1[l3, l1] * G2[l4, l2]
 
-                c1[:, :, :, :] += c0[:, :, :, :]
-                c2[:, :, :, :] += c0[:, :, :, :] * gkd
-                c3[:, :, :, :] += c0[:, :, :, :] * gkd ** 2
-                c4[:, :, :, :] += c0[:, :, :, :] * gkxs
-                c5[:, :, :, :] += c0[:, :, :, :] * gkxs ** 2
-                c6[:, :, :, :] += c0[:, :, :, :] * gkdxy
-                c7[:, :, :, :] += c0[:, :, :, :] * gkdxy**2
+                c0[:, :, :, :] += c0k[:, :, :, :]
+                if wave == 'd':
+                    c1[:, :, :, :] += c0k[:, :, :, :] * gkd
+                    c2[:, :, :, :] += c0k[:, :, :, :] * gkd ** 2
+                if wave == 'xs':
+                    c1[:, :, :, :] += c0k[:, :, :, :] * gkxs
+                    c2[:, :, :, :] += c0k[:, :, :, :] * gkxs ** 2
+                if wave == 'dxy':
+                    c1[:, :, :, :] += c0k[:, :, :, :] * gkdxy
+                    c2[:, :, :, :] += c0k[:, :, :, :] * gkdxy ** 2
+                if wave == 'spm':
+                    c1[:, :, :, :] += c0k[:, :, :, :]
+                    c2[:, :, :, :] += c0k[:, :, :, :]
+
                 if (iwn == 0): gkdNorm += gkd ** 2
 
-            chi0[iwn, iK, :, :, iwn, iK, :, :] = c1[:, :, :, :] / kPatch.shape[0]
-            chi0D[iwn, iK, :, :, iwn, iK, :, :] = c2[:, :, :, :] / kPatch.shape[0]
-            chi0D2[iwn, iK, :, :, iwn, iK, :, :] = c3[:, :, :, :] / kPatch.shape[0]
-            chi0XS[iwn, iK, :, :, iwn, iK, :, :] = c4[:, :, :, :] / kPatch.shape[0]
-            chi0XS2[iwn, iK, :, :, iwn, iK, :, :] = c5[:, :, :, :] / kPatch.shape[0]
-            chi0DXY[iwn, iK, :, :,iwn, iK, :, :]  = c6[:, :, :, :] / kPatch.shape[0]
-            chi0DXY2[iwn, iK, :, :,iwn, iK, :, :]  = c7[:, :, :, :] / kPatch.shape[0]
+            chi0[iwn, iK, :, :, iwn, iK, :, :] = c0[:, :, :, :] / kPatch.shape[0]
+            chi1[iwn, iK, :, :, iwn, iK, :, :] = c1[:, :, :, :] / kPatch.shape[0]
+            chi2[iwn, iK, :, :, iwn, iK, :, :] = c2[:, :, :, :] / kPatch.shape[0]
 
     #for l1 in range(nOrb):
     #    for l2 in range(nOrb):
@@ -260,34 +256,23 @@ def buildChi0Lattice(model,symmetry_layer,symmetry_C4,symmetry_transpose,paramsd
     #            for l4 in range(nOrb):
     #                print(l1,l2,l3,l4,':',chi0[31,1,l1,l2,31,1,l3,l4])
 
-    chi0 = Operation.apply_symmetry_in_orb(paramsd,chi0)
-    Operation.check_orb_symmetry(paramsd,chi0)
-    if symmetry_layer and symmetry_C4:
-        chi0t1 = Operation.apply_symmetry_in_layer(model, paramsd, chi0);print('symmetry layer and C4 chi0')
-        Operation.check_layer_symmetry(model,paramsd,chi0t1)
+    # apply_symmetry_in_C4 averages A(K) with A(C4 K), where C4 is the Kx<->Ky swap:
+    # gd = cos(kx)-cos(ky) is odd under it, while gkxs = cos(kx)+cos(ky),
+    # gkdxy = sin(kx)*sin(ky) and spm are even. chi1 carries the form factor,
+    # chi2 carries its square, so only the d channel needs the odd (minus) projection.
+    c4_sign_chi1 = -1 if wave == 'd' else 1
 
-        chi0t2 = Operation.apply_symmetry_in_C4(model,paramsd,chi0t1)
-        Operation.check_C4_symmetry(paramsd,chi0t2)
+    chi0 = Operation.apply_symmetry(model, paramsd, chi0, symmetry_layer, symmetry_C4, tag='chi0')
+    chi1 = Operation.apply_symmetry(model, paramsd, chi1, symmetry_layer, symmetry_C4, c4_sign=c4_sign_chi1, tag='chi1')
+    chi2 = Operation.apply_symmetry(model, paramsd, chi2, symmetry_layer, symmetry_C4, tag='chi2')
 
-        chi0M = chi0t2.reshape(nt, nt)  ##apply layer and C4 symmetry
-    elif symmetry_layer and symmetry_C4 == False:
-        chi0t1 = Operation.apply_symmetry_in_layer(model, paramsd, chi0);print('symmetry layer chi0')
-        Operation.check_layer_symmetry(model,paramsd,chi0t1)
-
-        chi0M = chi0t1.reshape(nt, nt)  ##apply layer symmetry
-    elif symmetry_layer == False and symmetry_C4:
-        chi0t1 = Operation.apply_symmetry_in_C4(model,paramsd, chi0);print('symmetry C4 chi0')
-        Operation.check_C4_symmetry(paramsd,chi0t1)
-
-        chi0M = chi0t1.reshape(nt, nt)  ##apply C4 symmetry
-    elif symmetry_layer == False and symmetry_C4 == False:
-        chi0M = chi0.reshape(nt, nt)
+    chi0M = chi0.reshape(nt, nt)  ##apply orb, layer and C4 symmetry
 
     #if symmetry_transpose and paramsd['vertex_channel'] in ("PARTICLE_PARTICLE_SUPERCONDUCTING", "PARTICLE_PARTICLE_UP_DOWN"):
     #    chi0,chi0M = Operation.apply_transpose_symmetry(paramsd,chi0M)
 
     print("calLatticechi0 over!",'\n')
-    return chi0,chi0D,chi0D2,chi0XS,chi0XS2,chi0DXY,chi0DXY2,chi0M 
+    return chi0,chi1,chi2,chi0M 
             # self.cG[iwn,iK,:,:] = cG[:,:]/kPatch.shape[0]
             # self.cG0[iwn,iK,:,:] = cG0[:,:]/kPatch.shape[0]
 

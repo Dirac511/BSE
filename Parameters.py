@@ -118,7 +118,7 @@ def readData(model,f):
     # Now load frequency data
     params['wn'] = np.array(f['domains']['frequency-domain']['elements'])
     params['wnSet'] = np.array(f['domains']['vertex-frequency-domain (COMPACT)']['elements'])
-    print('G4\'s iwn = ', params['wnSet'][24], '\n')
+    print('G4\'s iwn = ', params['wnSet'][int(params['G4'].shape[0]/2)], '\n')
 
     # Now read the K-vectors
     params['Kvecs'] = array(f['domains']['CLUSTER']['MOMENTUM_SPACE']['elements']['data'])

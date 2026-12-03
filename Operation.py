@@ -131,8 +131,8 @@ def check_transpose_symmetry(paramsd, A):  ##symmtrize the G4r on layer
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];nOrb = paramsd['nOrb']
     for ik1 in range(Nc):
         for ik2 in range(Nc):
-            for iw1 in range(31,32):
-                for iw2 in range(31,32):
+            for iw1 in range(2):
+                for iw2 in range(2):
                     for l1 in range(nOrb):
                         for l2 in range(nOrb):
                             for l3 in range(nOrb):
@@ -225,8 +225,8 @@ def check_orb_symmetry(paramsd, A):  ##symmtrize the G4r on layer
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];nOrb = paramsd['nOrb']
     for ik1 in range(Nc):
         for ik2 in range(Nc):
-            for iw1 in range(31,32):
-                for iw2 in range(31,32):
+            for iw1 in range(2):
+                for iw2 in range(2):
                     for l1 in range(nOrb):
                         for l2 in range(nOrb):
                             for l3 in range(nOrb):
@@ -300,7 +300,7 @@ def check_layer_symmetry(model,paramsd, A):  ##symmtrize the G4r on layer
                                         print(iw1,iw2,ik1,ik2,X,L)
 
 ###############################################################################
-def apply_symmetry_in_C4(model,paramsd, A):  ##symmtrize the G4r with K
+def apply_symmetry_in_C4(model,paramsd, A, sign=1):  ##symmtrize the G4r with K
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];nOrb = paramsd['nOrb']
     if model == 'La3Ni2O7':
         Sign = [-1, 1, -1, 1] # dx2y2,dz2,dx2y2,dz2
@@ -315,11 +315,11 @@ def apply_symmetry_in_C4(model,paramsd, A):  ##symmtrize the G4r with K
                                 L = trans_K(X,Nc)
                                 S = Sign[l1]*Sign[l2]*Sign[l3]*Sign[l4]
                                 if S == -1 and X != L:
-                                    At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] - A[:,L[0],l1,l2,:,L[1],l3,l4])
+                                    At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] - sign*A[:,L[0],l1,l2,:,L[1],l3,l4])
                                 elif S == -1 and X == L:
                                     At[:,i,l1,l2,:,j,l3,l4] = 0.0
                                 elif S == 1:
-                                    At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] + A[:,L[0],l1,l2,:,L[1],l3,l4])
+                                    At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] + sign*A[:,L[0],l1,l2,:,L[1],l3,l4])
     else:
         At = np.zeros((NwG4, Nc, nOrb, nOrb, NwG4, Nc, nOrb, nOrb), dtype='complex')
         for l1 in range(nOrb):
@@ -330,7 +330,7 @@ def apply_symmetry_in_C4(model,paramsd, A):  ##symmtrize the G4r with K
                             for j in range(Nc):
                                 X = [i,j]
                                 L = trans_K(X,Nc)
-                                At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] + A[:,L[0],l1,l2,:,L[1],l3,l4])
+                                At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] + sign*A[:,L[0],l1,l2,:,L[1],l3,l4])
 
     return At
 
@@ -340,16 +340,29 @@ def check_C4_symmetry(paramsd, A):  ##symmtrize the G4r on layer
         for ik2 in range(Nc):
             for iw1 in range(2):
                 for iw2 in range(2):
-                    for l1 in range(2):
-                        for l2 in range(2):
-                            for l3 in range(2):
-                                for l4 in range(2):
+                    for l1 in range(1):
+                        for l2 in range(1):
+                            for l3 in range(1):
+                                for l4 in range(1):
                                     X = [ik1,ik2]
                                     L = trans_K(X,Nc)
                                     a = A[iw1,X[0],l1,l2,iw2,X[1],l3,l4]
                                     b = A[iw1,L[0],l1,l2,iw2,L[1],l3,l4]
                                     if (abs(a) - abs(b)) >= 1.e-10:
                                         print(iw1,iw2,X,L)
+
+def apply_symmetry(model, paramsd, A, symmetry_layer, symmetry_C4, c4_sign=1, tag=''):
+    ## apply orb, layer and C4 symmetry to A in this order
+    A = apply_symmetry_in_orb(paramsd, A)
+    check_orb_symmetry(paramsd, A)
+    if symmetry_layer:
+        A = apply_symmetry_in_layer(model, paramsd, A)
+        check_layer_symmetry(model, paramsd, A)
+    if symmetry_C4:
+        A = apply_symmetry_in_C4(model, paramsd, A, sign=c4_sign)
+        check_C4_symmetry(paramsd, A)
+    print('symmetry orb' + (' + layer' if symmetry_layer else '') + (' + C4' if symmetry_C4 else ''), tag)
+    return A
 
 ######################################################################
 def trans_layer(model, X):  ##do symmetry on layer
@@ -398,12 +411,14 @@ def trans_K(X,Nc):  ##do symmetry on (0,pi) and (pi,0)
             l = x.replace('1', 'temp').replace('2', '1').replace('temp', '2')
             l1 = int(l)
             L.append(l1)
-    if Nc == 8:
+    elif Nc == 8:
         for i in range(len(X)):
             x = str(X[i])
             l = x.replace('1', 'temp').replace('4', '1').replace('temp', '4')
             l1 = int(l)
             L.append(l1)
+    else:
+        L = X
     return L
 
 #############################################################
@@ -457,30 +472,35 @@ def determine_specialK(paramsd):
             iK0Pi = iK
     return iKPiPi,iKPi0
 
+
+def trans_matrix(model,paramsd):
+    nOrb = paramsd['nOrb']
+    tmat = np.zeros((nOrb,nOrb), dtype=np.float64)
+
+    if model == 'trilayer':
+        tmat[0, 0] = 0.5;tmat[0, 1] = -0.5 * sqrt(2);tmat[0, 2] = 0.5  # Bond
+        tmat[1, 0] = 0.5 * sqrt(2);tmat[1, 1] = 0;tmat[1, 2] = -0.5 * sqrt(2)  # Non
+        tmat[2, 0] = 0.5;tmat[2, 1] = 0.5 * sqrt(2);tmat[2, 2] = 0.5  # Anti
+
+    elif model == 'bilayer':
+        tmat[0, 0] = 0.5 * sqrt(2);tmat[0, 1] = 0.5 * sqrt(2)  # Bond
+        tmat[1, 0] = 0.5 * sqrt(2);tmat[1, 1] = -0.5 * sqrt(2)  # Anti
+
+    elif model == 'La3Ni2O7':
+        tmat[0, 0] = 0.5 * sqrt(2) ;tmat[0, 1] = 0             ;tmat[0, 2] = 0.5 * sqrt(2)  ;tmat[0, 3] = 0  # Bondx
+        tmat[1, 0] = 0             ;tmat[1, 1] = 0.5 * sqrt(2) ;tmat[1, 2] = 0              ;tmat[1, 3] = 0.5 * sqrt(2)  # Bondz
+        tmat[2, 0] = 0.5 * sqrt(2) ;tmat[2, 1] = 0             ;tmat[2, 2] = -0.5 * sqrt(2) ;tmat[2, 3] = 0  # Antix
+        tmat[3, 0] = 0             ;tmat[3, 1] = 0.5 * sqrt(2) ;tmat[3, 2] = 0              ;tmat[3, 3] = -0.5 * sqrt(2)  # Antiz
+
+    return tmat
+
 ################################################################################
 def trans_basis(model,paramsd,Tval,evecs,Num,write_data_file):  ### transform the orbital-basis eigenvector into band basis
     # for trilayer
     Nc = paramsd['Nc'];NwG4 = paramsd['NwG4'];nOrb = paramsd['nOrb'];nt = paramsd['nt']
     targetVec = np.zeros((NwG4, Nc, nOrb, nOrb, nt), dtype='complex')
 
-    if model == 'trilayer':
-        tmat = np.zeros((3, 3), dtype=np.float64)
-        tmat[0, 0] = 0.5;tmat[0, 1] = -0.5 * sqrt(2);tmat[0, 2] = 0.5  # Bond
-        tmat[1, 0] = 0.5 * sqrt(2);tmat[1, 1] = 0;tmat[1, 2] = -0.5 * sqrt(2)  # Non
-        tmat[2, 0] = 0.5;tmat[2, 1] = 0.5 * sqrt(2);tmat[2, 2] = 0.5  # Anti
-
-    elif model == 'bilayer':
-        tmat = np.zeros((2, 2), dtype=np.float64)
-        tmat[0, 0] = 0.5 * sqrt(2);tmat[0, 1] = 0.5 * sqrt(2)  # Bond
-        tmat[1, 0] = 0.5 * sqrt(2);tmat[1, 1] = -0.5 * sqrt(2)  # Anti
-
-    elif model == 'La3Ni2O7':
-        tmat = np.zeros((4, 4), dtype=np.float64)
-        tmat[0, 0] = 0.5 * sqrt(2) ;tmat[0, 1] = 0             ;tmat[0, 2] = 0.5 * sqrt(2)  ;tmat[0, 3] = 0  # Bondx
-        tmat[1, 0] = 0             ;tmat[1, 1] = 0.5 * sqrt(2) ;tmat[1, 2] = 0              ;tmat[1, 3] = 0.5 * sqrt(2)  # Bondz
-        tmat[2, 0] = 0.5 * sqrt(2) ;tmat[2, 1] = 0             ;tmat[2, 2] = -0.5 * sqrt(2) ;tmat[2, 3] = 0  # Antix
-        tmat[3, 0] = 0             ;tmat[3, 1] = 0.5 * sqrt(2) ;tmat[3, 2] = 0              ;tmat[3, 3] = -0.5 * sqrt(2)  # Antiz
-
+    tmat = trans_matrix(model,paramsd)
     tmatinv = np.linalg.inv(tmat)
 
     for ia in range(0, Num):
@@ -536,7 +556,6 @@ def trans_basis(model,paramsd,Tval,evecs,Num,write_data_file):  ### transform th
 #########################################################################################
 
 def _flat(x):
-    # 兼容标量、1x1 二维数组和列向量：统一展平后再按列索引
     return np.asarray(x).reshape(-1)
 
 def write_data_w_6cols(fname, xs, ys, zs, ws, fs, gs):
