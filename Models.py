@@ -17,6 +17,24 @@ def readin_model(model, f):
         close_file = False
     params = {}
     try:
+        if model == 'square':
+            params['tx'] = array(f['parameters']['single-band-Hubbard-model']['tx'])[0]
+            print("tx = ", params['tx'])
+            params['ty'] = array(f['parameters']['single-band-Hubbard-model']['ty'])[0]
+            print("ty = ", params['ty'])
+            params['tx_nn'] = array(f['parameters']['single-band-Hubbard-model']['tx_nn'])[0]
+            print("tx_nn = ", params['tx_nn'])
+            params['ty_nn'] = array(f['parameters']['single-band-Hubbard-model']['ty_nn'])[0]
+            print("ty_nn = ", params['ty_nn'])
+            params['tp'] = array(f['parameters']['single-band-Hubbard-model']['t-prime'])[0]
+            print("t-prime = ", params['tp'])
+            params['U'] = array(f['parameters']['single-band-Hubbard-model']['U'])[0]
+            print("U = ", params['U'])
+            params['V'] = array(f['parameters']['single-band-Hubbard-model']['V'])[0]
+            print("V = ", params['V'])
+            params['Vp'] = array(f['parameters']['single-band-Hubbard-model']['V-prime'])[0]
+            print("V-prime = ", params['Vp'])
+
         if model == 'bilayer':
             params['e1'] = array(f['parameters']['bilayer-Hubbard-model']['e1'])[0]
             print("e1 = ", params['e1'])
@@ -179,6 +197,10 @@ def readin_model(model, f):
 
 def dispersion(model, paramsd, paramsm, kx, ky):
     try:
+        if model == 'square':
+            ek = np.zeros((paramsd['nOrb'], paramsd['nOrb']), dtype='complex')
+            ek[0, 0] = -2. * (paramsm['tx'] * cos(kx) + paramsm['ty'] * cos(ky)) - 2. * (paramsm['tx_nn'] * cos(2. * kx) + paramsm['ty_nn'] * cos(2. * ky)) - 4.0 * paramsm['tp'] * cos(kx) * cos(ky)
+
         if model == 'bilayer':
             ek = np.zeros((paramsd['nOrb'], paramsd['nOrb']), dtype='complex')
             r11 = paramsm['e1'] - 2. * paramsm['t'] * (cos(kx) + cos(ky)) - 4.0 * paramsm['tp'] * cos(kx) * cos(ky)

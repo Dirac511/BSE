@@ -317,7 +317,10 @@ def apply_symmetry_in_C4(model,paramsd, A, sign=1):  ##symmtrize the G4r with K
                                 if S == -1 and X != L:
                                     At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] - sign*A[:,L[0],l1,l2,:,L[1],l3,l4])
                                 elif S == -1 and X == L:
-                                    At[:,i,l1,l2,:,j,l3,l4] = 0.0
+                                    if sign == -1:
+                                        At[:,i,l1,l2,:,j,l3,l4] = A[:,X[0],l1,l2,:,X[1],l3,l4]
+                                    else:
+                                        At[:,i,l1,l2,:,j,l3,l4] = 0.0
                                 elif S == 1:
                                     At[:,i,l1,l2,:,j,l3,l4] = 0.5*(A[:,X[0],l1,l2,:,X[1],l3,l4] + sign*A[:,L[0],l1,l2,:,L[1],l3,l4])
     else:
@@ -374,16 +377,17 @@ def trans_layer(model, X):  ##do symmetry on layer
             l1 = int(l)
             L.append(l1)
 
-    if model == 'trilayer':
+    elif model == 'trilayer':
         for i in range(len(X)):
             x = str(X[i])
             l = x.replace('0', 'temp').replace('2', '0').replace('temp', '2')
             l1 = int(l)
             L.append(l1)
 
-    if model == 'fivelayer':
+    elif model == 'fivelayer':
         for i in range(len(X)):
             x = str(X[i])
+            l = x
             if x == '0' or x == '4':
                 l = x.replace('0', 'temp').replace('4', '0').replace('temp', '4')
             if x == '1' or x == '3':
@@ -391,7 +395,7 @@ def trans_layer(model, X):  ##do symmetry on layer
             l1 = int(l)
             L.append(l1)
 
-    if model == 'La3Ni2O7':
+    elif model == 'La3Ni2O7':
         for i in range(len(X)):
             x = str(X[i])
             if x == '0' or x == '2':
@@ -399,7 +403,9 @@ def trans_layer(model, X):  ##do symmetry on layer
             if x == '1' or x == '3':
                 l = x.replace('1','temp').replace('3','1').replace('temp','3')
             l1 = int(l)
-            L.append(l1)      
+            L.append(l1)
+    else:
+        L = X
     return L
 
 ############################################################################
